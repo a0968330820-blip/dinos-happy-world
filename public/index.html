@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#dc2626" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>恐龍復健島 DINOWORLD 7.0 | 3D 收集養成復健世界</title>
+  <link rel="stylesheet" href="/styles.css?v=19" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.min.js",
+        "three/addons/": "/vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="pokedex-lens" aria-hidden="true"></span>
+        <span class="pokedex-leds" aria-hidden="true">
+          <span class="led-dot led-r"></span>
+          <span class="led-dot led-y"></span>
+          <span class="led-dot led-g"></span>
+        </span>
+        <span>🦕 恐龍復健小鎮</span>
+        <span class="brand-badge">卡通小鎮養成版</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="audio-control-pill">
+          <button id="muteToggleBtn" class="btn btn-sm" type="button" style="padding:4px 10px;">🔊 語音開</button>
+          <input id="volumeSlider" type="range" min="0" max="100" value="85" title="音量大小" />
+        </div>
+        <span id="userBadge" class="pill pill-dark hidden"></span>
+        <button id="switchAccountBtn" class="btn btn-sm btn-accent hidden" type="button">切換帳號 / 登出</button>
+      </div>
+    </header>
+
+    <!-- Login View -->
+    <main id="loginView">
+      <div class="grid-2">
+        <section class="card">
+          <h2 style="margin-top:0;">登入恐龍復健島</h2>
+          <p style="color:var(--muted); margin-top:4px;">完成治療師指派的每日運動，建設恐龍復健島、收集 30 隻個性恐龍並體驗自然中文配音！</p>
+
+          <div class="nav-tabs" style="margin-bottom:14px;">
+            <button type="button" class="tab-btn active" id="loginTabPatient">🧑 病人登入</button>
+            <button type="button" class="tab-btn" id="loginTabTherapist">🩺 治療師登入</button>
+            <button type="button" class="tab-btn" id="loginTabRegister">✨ 註冊新治療師</button>
+          </div>
+
+          <form id="loginForm">
+            <div class="field">
+              <label id="loginIdentifierLabel" for="loginIdentifier">病人代碼</label>
+              <input id="loginIdentifier" type="text" placeholder="例如 P001" required />
+            </div>
+            <div class="field">
+              <label for="loginPassword">登入密碼</label>
+              <input id="loginPassword" type="password" placeholder="請輸入密碼（預設 1234）" required />
+            </div>
+            <div id="patientAuthNote" class="card-subtle" style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+              💡 病人帳號由您的物理治療師為您建立，請輸入治療師提供的「病人代碼」與「密碼」登入。
+            </div>
+            <div id="loginError" style="color:var(--danger); font-weight:700; margin-bottom:10px;"></div>
+            <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">進入恐龍島</button>
+          </form>
+
+          <form id="therapistRegisterForm" class="hidden">
+            <div class="field">
+              <label for="regUsername">設定治療師帳號（英文字母或數字，至少 3 碼）</label>
+              <input id="regUsername" type="text" placeholder="例如 pt_chen" required />
+            </div>
+            <div class="field">
+              <label for="regDisplayName">治療師姓名／稱呼</label>
+              <input id="regDisplayName" type="text" placeholder="例如 陳物理治療師" required />
+            </div>
+            <div class="field">
+              <label for="regPassword">設定密碼（至少 4 碼）</label>
+              <input id="regPassword" type="password" placeholder="請輸入密碼" required />
+            </div>
+            <div class="field">
+              <label for="regPasswordConfirm">確認密碼</label>
+              <input id="regPasswordConfirm" type="password" placeholder="請再次輸入密碼" required />
+            </div>
+            <div id="regError" style="color:var(--danger); font-weight:700; margin-bottom:10px;"></div>
+            <button class="btn btn-info btn-lg" type="submit" style="width:100%;">✨ 建立治療師帳號並登入</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 style="margin-top:0;">⚡ 示範帳號快速切換</h3>
+          <p style="color:var(--muted); font-size:0.92rem;">點選下方任一示範帳號即可登入展示治療師端管理與病人端恐龍島養成：</p>
+          <div id="demoAccountList" class="grid-2" style="grid-template-columns:1fr; gap:10px;"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Patient View -->
+    <main id="patientView" class="hidden">
+      <div class="encourage-box">
+        <div>
+          <strong id="encourageTitle">今天完成一點點也是進步！</strong>
+          <div id="encourageSubtitle" style="font-size:0.9rem; color:#6b4400;">每天跟著小恐龍完成復健，還能解鎖神秘任務與恐龍蛋！</div>
+        </div>
+        <div class="row-flex">
+          <span id="headerLevelPill" class="pill pill-info">Lv.1</span>
+          <span id="headerXpPill" class="pill pill-xp">XP 0</span>
+          <span id="headerCoinPill" class="pill pill-coin">🪙 0 恐龍幣</span>
+          <span id="headerDexPill" class="pill rarity-epic">📖 圖鑑 0/30</span>
+        </div>
+      </div>
+
+      <div id="patientReminderBanner" class="reminder-banner hidden">
+        <span id="reminderBannerText">⏰ 溫和提醒：今天還有復健任務等著你喔！</span>
+        <button id="dismissReminderBtn" type="button" class="btn btn-sm">我知道了</button>
+      </div>
+
+      <nav class="sub-nav-14" id="patientSubNav14">
+        <button type="button" class="tab-btn active" data-ptab="rehab">📋 今日復健</button>
+        <button type="button" class="tab-btn" data-ptab="island">🏝️ 恐龍島</button>
+        <button type="button" class="tab-btn" data-ptab="partner">🦕 恐龍夥伴</button>
+        <button type="button" class="tab-btn" data-ptab="dex">📖 恐龍圖鑑</button>
+        <button type="button" class="tab-btn" data-ptab="mystery">🗺️ 神秘任務</button>
+        <button type="button" class="tab-btn" data-ptab="backpack">🎒 背包</button>
+        <button type="button" class="tab-btn" data-ptab="achievements">🏆 成就與提醒</button>
+      </nav>
+
+      <!-- Tab 1: 今日復健 -->
+      <section id="ptab-rehab">
+        <div class="split-rehab-grid">
+          <div class="card">
+            <div class="between" style="margin-bottom:10px;">
+              <div>
+                <h2 style="margin:0;">今日復健任務</h2>
+                <span id="todayDateLabel" style="color:var(--muted); font-size:0.9rem;"></span>
+              </div>
+              <strong id="todayProgressText" style="font-size:1.15rem; color:var(--primary-dark);">0%</strong>
+            </div>
+            <div class="progress-track" style="margin-bottom:16px;">
+              <div id="todayProgressFill" class="progress-fill" style="width:0%;"></div>
+            </div>
+            <div id="patientTaskList"></div>
+          </div>
+
+          <div class="card" style="text-align:center;">
+            <div class="row-flex" style="justify-content:center; margin-bottom:6px;">
+              <span id="sidePartnerPersonality" class="pill rarity-rare">樂天型</span>
+              <span id="sideDinoLevelBadge" class="pill pill-xp">Lv.1 幼年期</span>
+            </div>
+            <h3 id="sidePartnerName" style="margin:4px 0;">恐龍夥伴</h3>
+            <div id="sidePartnerArt" class="chibi-stage-box"></div>
+            <p id="sidePartnerQuote" class="speech-bubble" style="font-size:0.88rem; margin:10px 0;"></p>
+            <div class="row-flex" style="justify-content:center;">
+              <button type="button" class="btn btn-sm btn-info" id="sidePlayVoiceBtn">🔊 聽牠說話</button>
+              <button type="button" class="btn btn-sm btn-primary" id="sideGoIslandBtn">🏝️ 去恐龍島</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 恐龍島與夥伴 (Sole Official Tropical Island Map + Pan/Zoom + Interactive Buildings) -->
+      <section id="ptab-island" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;">🏝️ 熱帶恐龍復健島</h2>
+              <span style="color:var(--muted); font-size:0.9rem;">可拖曳移動地圖、點擊放大鏡按鈕縮放；直接點擊島上建築即可進入互動！</span>
+            </div>
+            <div class="row-flex">
+              <button type="button" class="btn btn-sm" id="partnerPetBtn">🤍 摸摸互動</button>
+              <button type="button" class="btn btn-sm" id="partnerGreetBtn">🗣️ 語音</button>
+              <button type="button" class="btn btn-sm" id="partnerSwitchBtn">🔄 換夥伴</button>
+            </div>
+          </div>
+          <div class="between" style="margin-bottom:8px; gap:8px;">
+            <div class="row-flex">
+              <span style="font-size:0.86rem; font-weight:700; color:var(--muted);">天色：</span>
+              <button type="button" class="btn btn-sm btn-info island-time-btn" data-time="day">☀️ 晴空</button>
+              <button type="button" class="btn btn-sm island-time-btn" data-time="sunset">🌅 夕陽</button>
+              <button type="button" class="btn btn-sm island-time-btn" data-time="night">🌙 星夜</button>
+            </div>
+            <div class="row-flex">
+              <span id="islandOwnedPill" class="pill pill-ok">僅顯示已擁有恐龍（1隻）</span>
+              <button type="button" class="btn btn-sm" id="islandOnlyPartnerToggle">只看主夥伴</button>
+              <button type="button" class="btn btn-sm" id="islandZoomInBtn" title="放大地圖">🔍+</button>
+              <button type="button" class="btn btn-sm" id="islandZoomOutBtn" title="縮小地圖">🔍-</button>
+              <button type="button" class="btn btn-sm" id="islandZoomResetBtn" title="重設視角">🔄 重設視角</button>
+            </div>
+          </div>
+          <div id="islandPlaceBanner" class="card-subtle hidden between" style="margin-bottom:8px; padding:8px 12px; background:#eff6ff; border-color:#3b82f6;">
+            <span id="islandPlaceText" style="font-size:0.88rem; font-weight:800; color:#1e3a8a;">📍 請點擊下方恐龍島地圖來擺放設施！</span>
+            <button type="button" class="btn btn-sm" id="cancelPlaceIslandBtn">取消移動</button>
+          </div>
+          <div class="island-frame">
+            <canvas id="islandCanvas" class="island-canvas"></canvas>
+          </div>
+          <div class="between" style="margin-top:12px;">
+            <div class="row-flex">
+              <span id="partnerDexBadge" class="pill">#001</span>
+              <strong id="partnerTitle">恐龍名稱</strong>
+              <span id="partnerDinoLevelBadge" class="pill pill-xp">Lv.1</span>
+              <span id="partnerDinoStageBadge" class="pill pill-warn">🐣 幼年期</span>
+              <span id="partnerRarityBadge" class="pill rarity-common">普通</span>
+              <span id="partnerPersonalityBadge" class="pill pill-info">樂天型</span>
+              <span id="partnerAffectionBadge" class="pill pill-coin">💖 親密度 0</span>
+            </div>
+          </div>
+          <div class="card-subtle" style="margin-top:10px; padding:10px 12px;">
+            <div class="between" style="font-size:0.86rem; margin-bottom:4px;">
+              <strong>⭐ 本隻恐龍升級進度</strong>
+              <span id="partnerDinoXpText">0 / 30 XP</span>
+            </div>
+            <div class="progress-track" style="height:11px; margin-bottom:0;">
+              <div id="partnerDinoXpFill" class="progress-fill" style="width:0%;"></div>
+            </div>
+          </div>
+          <div id="partnerBubble" class="speech-bubble" style="margin-top:10px;">點擊恐龍或下方按鈕，聽聽牠用專屬中文聲音跟你聊天吧！</div>
+          <p id="partnerMetaLine" style="color:var(--muted); margin:8px 0 0; font-size:0.9rem;"></p>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="between" style="margin-bottom:6px; gap:8px;">
+            <h3 style="margin:0;">🏡 島嶼環境建設</h3>
+            <button type="button" id="resetIslandLayoutBtn" class="btn btn-sm">🔄 重設擺設位置</button>
+          </div>
+          <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">可購買室外樹木、花叢、池塘與休息設施；已解鎖物件可隨時移動位置或收起擺設！</p>
+          <div id="islandShopGrid" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- Tab: 恐龍夥伴 (4 Core Care Stats + Personality Behavior + Voice) -->
+      <section id="ptab-partner" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">🦕 我的恐龍夥伴中心</h2>
+            <div class="row-flex">
+              <button type="button" class="btn btn-sm btn-primary" data-jump-ptab="dex">🔄 更換其他恐龍</button>
+              <button type="button" class="btn btn-sm btn-info" data-jump-ptab="health">🏥 活力照護</button>
+            </div>
+          </div>
+          <div class="grid-2" style="align-items:center;">
+            <div id="partnerPageStage" class="chibi-stage-box" style="min-height:220px; cursor:pointer;" title="點擊摸摸恐龍互動"></div>
+            <div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <strong id="partnerPageName" style="font-size:1.25rem;">恐龍</strong>
+                <span id="partnerPagePersPill" class="pill pill-info">個性</span>
+                <span id="partnerPageCarePill" class="pill pill-ok">精神飽滿</span>
+              </div>
+              <p id="partnerPageCareHint" style="font-size:0.86rem; color:var(--muted); margin:0 0 10px;"></p>
+              <div id="partnerStatMeters"></div>
+              <div class="row-flex" style="margin-top:10px;">
+                <button type="button" class="btn btn-sm btn-accent" data-jump-ptab="restaurant">🍽️ 餵食點心</button>
+                <button type="button" class="btn btn-sm btn-primary" data-jump-ptab="playroom">🎮 互動玩耍</button>
+                <button type="button" class="btn btn-sm btn-info" data-jump-ptab="bedroom">🛏️ 休息睡覺</button>
+              </div>
+            </div>
+          </div>
+          <div class="card-subtle" style="margin-top:14px;">
+            <h3 style="margin-top:0;">🎙️ 專屬個性配音＆情緒語句</h3>
+            <p id="partnerVoiceStyle" style="color:var(--muted); font-size:0.88rem; margin-top:0;"></p>
+            <div id="partnerPageQuote" class="speech-bubble" style="margin-bottom:10px;">點擊恐龍或下方按鈕，聽聽專屬語音吧！</div>
+            <div id="partnerQuickVoiceButtons" class="row-flex"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 恐龍圖鑑 (30 Dinosaurs) -->
+      <section id="ptab-dex" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;">📖 恐龍收集圖鑑（30 隻）</h2>
+              <span style="color:var(--muted); font-size:0.9rem;">未收集的恐龍會以神秘剪影顯示，快透過神秘任務與孵蛋收集吧！</span>
+            </div>
+            <strong id="dexProgressLabel" style="font-size:1.15rem; color:var(--primary-dark);">0 / 30 (0%)</strong>
+          </div>
+          <div class="progress-track" style="margin-bottom:14px;">
+            <div id="dexProgressFill" class="progress-fill" style="width:0%;"></div>
+          </div>
+          <div class="row-flex" style="margin-bottom:14px;">
+            <select id="dexFilterOwned" style="padding:7px 10px; border:2px solid var(--border-soft); border-radius:8px;">
+              <option value="all">全部恐龍 (30)</option>
+              <option value="owned">已收集</option>
+              <option value="locked">尚未收集（剪影）</option>
+            </select>
+            <select id="dexFilterRarity" style="padding:7px 10px; border:2px solid var(--border-soft); border-radius:8px;">
+              <option value="">全部稀有度</option>
+              <option value="common">普通</option>
+              <option value="rare">稀有</option>
+              <option value="epic">史詩</option>
+              <option value="legendary">傳說</option>
+              <option value="mythic">神秘限定</option>
+            </select>
+            <select id="dexFilterSpecies" style="padding:7px 10px; border:2px solid var(--border-soft); border-radius:8px;">
+              <option value="">全部恐龍物種</option>
+            </select>
+            <input id="dexSearchInput" type="search" placeholder="搜尋恐龍名稱或種類..." style="padding:7px 10px; border:2px solid var(--border-soft); border-radius:8px; min-width:200px;" />
+          </div>
+          <div class="card-subtle" style="margin-bottom:14px;">
+            <div class="between" style="margin-bottom:8px;">
+              <h3 style="margin:0;">🎭 夥伴專屬個性與語音互動</h3>
+              <span class="pill pill-info" style="font-size:0.8rem;">✨ 個性於孵化時隨機決定並永久保存</span>
+            </div>
+            <div id="persTesterBody" class="grid-2" style="align-items:center;"></div>
+          </div>
+          <div id="dexGrid" class="grid-dex"></div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 每日神秘任務 -->
+      <section id="ptab-mystery" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div>
+              <span class="pill rarity-epic">✨ 每日隨機任務</span>
+              <h2 id="mysteryTitle" style="margin:6px 0 0;">每日神秘任務</h2>
+            </div>
+            <span id="mysteryDateBadge" class="pill"></span>
+          </div>
+          <div id="mysterySceneContainer" style="margin-bottom:14px;"></div>
+          <div class="grid-2" style="align-items:start;">
+            <div class="card-subtle">
+              <h3 style="margin-top:0;">📜 任務故事與目標</h3>
+              <p id="mysteryStory" style="margin-top:0;"></p>
+              <p><strong>目標：</strong><span id="mysteryGoalText"></span></p>
+              <div class="between" style="margin:8px 0 5px;">
+                <span>復健任務連動進度</span>
+                <strong id="mysteryProgressLabel">0 / 1</strong>
+              </div>
+              <div class="progress-track"><div id="mysteryProgressFill" class="progress-fill" style="width:0%;"></div></div>
+            </div>
+            <div class="card-subtle">
+              <h3 style="margin-top:0;">💬 恐龍夥伴對話</h3>
+              <div class="row-flex" style="align-items:center; margin-bottom:10px;">
+                <div id="mysteryPartnerMiniArt"></div>
+                <div>
+                  <strong id="mysteryPartnerName">夥伴</strong>
+                  <p id="mysteryPartnerLine" style="margin:4px 0 0; font-size:0.94rem;"></p>
+                </div>
+              </div>
+              <div id="mysteryRewardBox" style="margin-bottom:12px;"></div>
+              <button type="button" id="claimMysteryBtn" class="btn btn-accent btn-lg" style="width:100%;">🎁 領取神秘任務獎勵</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: 恐龍蛋孵化 -->
+      <section id="ptab-eggs" class="hidden">
+        <div class="card">
+          <h2 style="margin-top:0;">🥚 特殊恐龍蛋培育</h2>
+          <p style="color:var(--muted); margin-top:0;">
+            包含普通、稀有、史詩、傳說與神秘限定 5 種龍蛋！每日依治療師計畫完成復健即可穩步推進孵化（不需增加運動量）。
+          </p>
+          <canvas id="eggsCanvas" class="room-scene-canvas" style="margin-bottom:14px; max-height:220px;"></canvas>
+          <div id="eggsGrid" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- Tab 6: 成就與收藏 -->
+      <section id="ptab-achievements" class="hidden">
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="card" style="margin-bottom:0;">
+            <div style="color:var(--muted); font-size:0.9rem;">連續復健天數</div>
+            <div id="statStreak" style="font-size:2rem; font-weight:900; color:var(--primary-dark);">0 天</div>
+            <div style="font-size:0.84rem; color:var(--muted);">漏做一天不會扣光累積成果！</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div style="color:var(--muted); font-size:0.9rem;">近 7 日活躍天數</div>
+            <div id="statWeeklyDays" style="font-size:2rem; font-weight:900; color:var(--accent);">0 / 7 天</div>
+            <div style="font-size:0.84rem; color:var(--muted);">單週達 5 天再贈史詩恐龍蛋！</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div style="color:var(--muted); font-size:0.9rem;">探險／孵化紀錄</div>
+            <div id="statAdventure" style="font-size:1.5rem; font-weight:900; color:var(--info);">0 次探索 / 0 顆蛋</div>
+            <div style="font-size:0.84rem; color:var(--muted);">累積完成復健：<span id="statTotalCompleted">0</span> 次</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">📅 近 7 日復健紀錄</h3>
+          <div id="weekStrip" class="week-strip"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">🏅 成就徽章收藏</h3>
+          <div id="badgeGrid" class="grid-3"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0;">⏰ 個人化運動提醒</h3>
+            <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+              💡 網頁版在<strong>開啟或背景開著</strong>時會準時跳通知；若想<strong>關掉網頁手機也能響鈴</strong>，可點下方加入手機行事曆每日鬧鐘！
+            </p>
+            <form id="reminderForm">
+              <div class="field"><label for="reminderTimeInput">每日運動提醒時間</label><input id="reminderTimeInput" type="time" required /></div>
+              <div class="field"><label class="row-flex" style="cursor:pointer;"><input id="reminderEnabledInput" type="checkbox" style="width:auto;" /> 啟用每日溫和提醒</label></div>
+              <div class="field"><label class="row-flex" style="cursor:pointer;"><input id="reminderPausedInput" type="checkbox" style="width:auto;" /> 暫停提醒</label></div>
+              <div class="row-flex">
+                <button type="submit" class="btn btn-primary">儲存提醒設定</button>
+                <button type="button" id="enableBrowserNotifBtn" class="btn btn-info btn-sm">🔔 開啟桌面/手機網頁通知</button>
+                <button type="button" id="downloadReminderIcsBtn" class="btn btn-accent btn-sm">📅 下載每日行事曆鬧鐘 (.ics)</button>
+              </div>
+              <div id="browserNotifStatus" style="font-size:0.82rem; color:var(--muted); margin-top:6px;"></div>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">📜 最近復健回報紀錄</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>日期</th><th>運動</th><th>狀態</th><th>組數</th><th>疼痛</th></tr></thead>
+                <tbody id="patientHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 7: 休息互動空間 -->
+      <section id="ptab-bedroom" class="hidden">
+        <div id="bedroomRoomCard" class="card room-card">
+          <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">🛏️ 休息與睡眠互動</h2>
+            <div class="row-flex">
+              <button type="button" class="btn btn-sm" data-jump-ptab="decor">🛋️ 更換家具裝潢</button>
+              <button type="button" class="btn btn-sm btn-info room-fs-btn" data-fs-target="bedroomRoomCard">⛶ 全螢幕</button>
+              <button type="button" class="btn btn-sm" data-jump-ptab="island">← 回恐龍島</button>
+            </div>
+          </div>
+          <canvas id="bedroomCanvas" class="room-scene-canvas"></canvas>
+          <div id="bedroomBubble" class="speech-bubble" style="margin-top:10px; text-align:center;">點選下方互動動作，看看不同個性的恐龍怎麼休息吧！</div>
+          <div class="row-flex" style="margin:10px 0; justify-content:center;">
+            <button type="button" class="btn btn-sm btn-info bed-action-btn" data-bedact="roll">💫 翻身</button>
+            <button type="button" class="btn btn-sm btn-info bed-action-btn" data-bedact="yawn">🥱 打哈欠</button>
+            <button type="button" class="btn btn-sm btn-primary bed-action-btn" data-bedact="stretch">✨ 伸懶腰</button>
+            <button type="button" class="btn btn-sm btn-accent bed-action-btn" data-bedact="cuddle">🧸 抱玩偶睡覺</button>
+          </div>
+          <div id="bedroomStatusMeta" class="card-subtle" style="font-size:0.86rem; margin-bottom:10px;"></div>
+          <div id="bedroomDinoList" class="grid-2" style="gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- Tab 8: 玩具互動空間 -->
+      <section id="ptab-playroom" class="hidden">
+        <div id="playroomRoomCard" class="card room-card">
+          <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">🎮 玩具互動空間</h2>
+            <div class="row-flex">
+              <button type="button" class="btn btn-sm btn-accent" data-jump-ptab="shop">🛍️ 買更多玩具</button>
+              <button type="button" class="btn btn-sm btn-info room-fs-btn" data-fs-target="playroomRoomCard">⛶ 全螢幕</button>
+              <button type="button" class="btn btn-sm" data-jump-ptab="island">← 回恐龍島</button>
+            </div>
+          </div>
+          <div id="playroomEquipBar" class="card-subtle" style="padding:8px 12px; font-size:0.88rem; margin-bottom:8px;">
+            <div class="between" style="gap:8px;">
+              <span id="playroomEquipLabel">🎯 已選擇玩具：點擊下方地板或按鈕開始遊玩！</span>
+              <div class="row-flex">
+                <label for="bubbleRehabModeSelect" style="font-size:0.82rem; font-weight:700; color:var(--primary-dark);">🫧 泡泡復健方向引導：</label>
+                <select id="bubbleRehabModeSelect" style="padding:4px 8px; border:1.5px solid var(--border-soft); border-radius:8px; font-size:0.82rem;">
+                  <option value="free">🌈 全方位自由追逐</option>
+                  <option value="left">⬅️ 左側視線與伸展</option>
+                  <option value="right">➡️ 右側視線與伸展</option>
+                  <option value="high">⬆️ 抬頭上方伸展</option>
+                  <option value="low">⬇️ 低頭與前彎協調</option>
+                  <option value="forward">↗️ 前方重心伸手</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <canvas id="playroomCanvas" class="room-scene-canvas"></canvas>
+          <div id="playroomBubble" class="speech-bubble" style="margin-top:10px; text-align:center;">選一個擁有的玩具陪恐龍玩耍吧！</div>
+          <div class="row-flex" style="margin:10px 0;">
+            <button type="button" id="playroomPetBtn" class="btn btn-primary" style="flex:1;">🤍 溫柔摸摸頭（+心情・+親密度）</button>
+          </div>
+          <div id="playroomToyButtons" class="grid-3" style="gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- Tab 9: 美食餵食區 -->
+      <section id="ptab-restaurant" class="hidden">
+        <div id="restaurantRoomCard" class="card room-card">
+          <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">🍽️ 美食與點心餵食</h2>
+            <div class="row-flex">
+              <button type="button" class="btn btn-sm btn-accent" data-jump-ptab="shop">🛍️ 採買食材</button>
+              <button type="button" class="btn btn-sm btn-info room-fs-btn" data-fs-target="restaurantRoomCard">⛶ 全螢幕</button>
+              <button type="button" class="btn btn-sm" data-jump-ptab="island">← 回恐龍島</button>
+            </div>
+          </div>
+          <canvas id="restaurantCanvas" class="room-scene-canvas"></canvas>
+          <div id="restaurantBubble" class="speech-bubble" style="margin-top:10px; text-align:center;">選擇背包內的點心端給牠品嚐吧～</div>
+          <div id="restaurantFoodMeta" class="card-subtle" style="font-size:0.86rem; margin:10px 0;"></div>
+          <div id="restaurantFoodList" class="grid-3" style="gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- Tab 10: 道具採購 -->
+      <section id="ptab-shop" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;">🛍️ 道具與物資採購</h2>
+              <span style="color:var(--muted); font-size:0.88rem;">選購食材、玩具與家具，購買後自動存入背包！</span>
+            </div>
+            <div class="row-flex">
+              <span id="shopCoinReadout" class="pill pill-coin">🪙 0</span>
+              <button type="button" class="btn btn-sm" data-jump-ptab="backpack">🎒 查看背包</button>
+            </div>
+          </div>
+          <canvas id="shopCanvas" class="room-scene-canvas" style="margin-bottom:10px;"></canvas>
+          <div class="row-flex" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-sm btn-primary shop-dept-btn" data-dept="food">🍎 食物 (15款)</button>
+            <button type="button" class="btn btn-sm shop-dept-btn" data-dept="toy">🧸 玩具 (5款)</button>
+            <button type="button" class="btn btn-sm shop-dept-btn" data-dept="furniture">🛋️ 家具 (20款)</button>
+          </div>
+          <div id="shopShelfGrid" class="grid-3" style="gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- Tab 11: 家具裝潢 -->
+      <section id="ptab-decor" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;">🛋️ 專屬空間裝潢佈置</h2>
+              <span style="color:var(--muted); font-size:0.88rem;">每位恐龍都能搭配不同的床鋪、地毯、牆面、窗簾與玩具擺設！</span>
+            </div>
+            <div class="row-flex">
+              <button type="button" class="btn btn-sm btn-accent" data-jump-ptab="shop">🛍️ 買更多家具</button>
+              <button type="button" class="btn btn-sm btn-info" data-jump-ptab="bedroom">🛏️ 查看佈置效果</button>
+            </div>
+          </div>
+          <div class="row-flex" style="margin-bottom:10px;">
+            <label for="decorDinoSelect"><strong>選擇要佈置的恐龍房間：</strong></label>
+            <select id="decorDinoSelect" style="padding:7px 10px; border:1.5px solid #cbd5e1; border-radius:8px;"></select>
+            <button type="button" id="saveDecorBtn" class="btn btn-primary">💾 儲存房間配置</button>
+          </div>
+          <div id="decorEditorGrid" class="grid-2" style="gap:12px;"></div>
+        </div>
+      </section>
+
+      <!-- Tab 12: 活力照護與休養 -->
+      <section id="ptab-health" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;">🏥 恐龍活力與照護</h2>
+              <span style="color:var(--muted); font-size:0.86rem;">依「應復健日」計算狀態，休眠與休息日絕不會懲罰或刪除恐龍！</span>
+            </div>
+            <button type="button" id="toggleMedicalPauseBtn" class="btn btn-sm">🛡️ 切換醫療休養暫停模式</button>
+          </div>
+          <canvas id="healthCanvas" class="room-scene-canvas" style="margin-bottom:12px;"></canvas>
+          <div class="grid-2" style="gap:12px;">
+            <div class="card-subtle">
+              <h3 style="margin-top:0;">🩺 目前狀態診斷</h3>
+              <div id="healthClinicInfo"></div>
+              <hr style="border:none; border-top:1px solid #cbd5e1; margin:10px 0;" />
+              <h4 style="margin:0 0 8px;">🌿 免費恢復照護方式</h4>
+              <div class="row-flex">
+                <button type="button" id="healthFreeRestBtn" class="btn btn-sm btn-primary">🛌 免費休息恢復</button>
+                <button type="button" id="healthDailyCareBtn" class="btn btn-sm btn-info">✨ 今日免費梳毛照護</button>
+              </div>
+              <p style="font-size:0.8rem; color:var(--muted); margin:8px 0 0;">
+                也可以透過餵食點心、玩具互動、或完成治療師指派的適度復健自然恢復喔！
+              </p>
+            </div>
+            <div class="card-subtle">
+              <h3 style="margin-top:0;">💊 遊戲內照護道具＆背包</h3>
+              <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">（所有道具皆為遊戲內虛構養成道具，不代表真實醫療用途）</p>
+              <div id="healthCareList" class="grid-2" style="gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 13: 背包 (Categorized Inventory with Quick Use Actions) -->
+      <section id="ptab-backpack" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:12px;">
+            <h2 style="margin:0;">🎒 冒險家隨身背包</h2>
+            <button type="button" class="btn btn-sm btn-accent" data-jump-ptab="shop">🛍️ 補充物資</button>
+          </div>
+          <div id="backpackContent"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Therapist View -->
+    <main id="therapistView" class="hidden">
+      <nav class="nav-tabs" id="therapistSubNav">
+        <button type="button" class="tab-btn active" data-ttab="patients"><span class="tab-icon">👥</span><span>病人管理</span></button>
+        <button type="button" class="tab-btn" data-ttab="assign"><span class="tab-icon">📝</span><span>指派任務</span></button>
+        <button type="button" class="tab-btn" data-ttab="templates"><span class="tab-icon">📚</span><span>範本庫</span></button>
+        <button type="button" class="tab-btn" data-ttab="reports"><span class="tab-icon">🎥</span><span>回報影片</span></button>
+      </nav>
+
+      <section id="ttab-patients">
+        <div class="card">
+          <div class="between" style="margin-bottom:12px;">
+            <h2 style="margin:0;">病人清單與帳號管理</h2>
+            <button type="button" id="openNewPatientBtn" class="btn btn-primary">+ 新增病人</button>
+          </div>
+          <div id="newPatientCredBox" class="card-subtle hidden" style="margin-bottom:14px; border-color:var(--primary); background:#eef9f1;">
+            <strong>✅ 已成功建立病人帳號！請將以下登入資訊提供給病人：</strong>
+            <div id="newPatientCredText" style="margin-top:6px;"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>病人代碼</th>
+                  <th>姓名／代號</th>
+                  <th>登入密碼</th>
+                  <th>目前夥伴與圖鑑</th>
+                  <th>連續天數</th>
+                  <th>進行中任務</th>
+                  <th>近7天疼痛／困難警示（可點擊查看）</th>
+                </tr>
+              </thead>
+              <tbody id="therapistPatientsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="ttab-assign" class="hidden">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <h2 style="margin-top:0;">指派每日任務</h2>
+            <form id="assignTaskForm">
+              <div class="field"><label for="assignPatientSelect">1. 選擇病人</label><select id="assignPatientSelect" required></select></div>
+              <div class="field">
+                <label>2. 運動來源</label>
+                <div class="row-flex">
+                  <label class="row-flex" style="cursor:pointer;"><input type="radio" name="taskMode" value="template" checked style="width:auto;" /> 從運動範本選擇</label>
+                  <label class="row-flex" style="cursor:pointer;"><input type="radio" name="taskMode" value="custom" style="width:auto;" /> 自訂運動</label>
+                </div>
+              </div>
+              <div id="templateSelectWrap" class="field"><label for="assignTemplateSelect">選擇運動範本</label><select id="assignTemplateSelect"></select></div>
+              <div id="customExerciseFields" class="hidden">
+                <div class="field"><label for="customExerciseName">自訂運動名稱</label><input id="customExerciseName" type="text" placeholder="例如：彈力帶肩外轉" /></div>
+                <div class="field"><label for="customExerciseInst">動作說明</label><textarea id="customExerciseInst" rows="2" placeholder="請輸入清楚簡短的步驟說明"></textarea></div>
+                <div class="field"><label for="customExercisePrec">一般注意事項</label><input id="customExercisePrec" type="text" placeholder="例如：手肘貼緊身體" /></div>
+              </div>
+              <div class="form-row-3">
+                <div class="field"><label for="assignUnit">3. 計量單位</label><select id="assignUnit"><option value="reps">次數（幾下）</option><option value="seconds">秒數（幾秒）</option></select></div>
+                <div class="field"><label id="assignDosageLabel" for="assignDosage">每組幾下</label><input id="assignDosage" type="number" min="1" value="10" required /></div>
+                <div class="field"><label for="assignSets">組數</label><input id="assignSets" type="number" min="1" value="3" required /></div>
+              </div>
+              <div class="form-row-3">
+                <div class="field"><label for="assignFreq">每日頻率</label><input id="assignFreq" type="number" min="1" value="1" required /></div>
+                <div class="field"><label for="assignStartDate">開始日期</label><input id="assignStartDate" type="date" required /></div>
+                <div class="field"><label for="assignEndDate">結束日期</label><input id="assignEndDate" type="date" required /></div>
+              </div>
+              <div class="field"><label for="assignNotes">個別注意事項</label><textarea id="assignNotes" rows="2" placeholder="針對此病人的專屬叮嚀"></textarea></div>
+              <div id="assignError" style="color:var(--danger); font-weight:700; margin-bottom:8px;"></div>
+              <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">📤 發布任務</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="between" style="margin-bottom:10px;">
+              <h2 style="margin:0;">已發布的任務</h2>
+              <select id="filterTaskPatient" style="padding:6px 10px; border:2px solid var(--border-soft); border-radius:8px;"><option value="">全部病人</option></select>
+            </div>
+            <div id="publishedTasksList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ttab-templates" class="hidden">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <h2 id="templateFormTitle" style="margin-top:0;">新增運動範本</h2>
+            <form id="templateForm">
+              <input type="hidden" id="editingTemplateId" />
+              <div class="field"><label for="tplName">運動名稱</label><input id="tplName" type="text" required /></div>
+              <div class="field"><label for="tplInst">動作說明</label><textarea id="tplInst" rows="3" required></textarea></div>
+              <div class="field"><label for="tplPrec">注意事項</label><textarea id="tplPrec" rows="2"></textarea></div>
+              <div class="row-flex">
+                <button type="submit" class="btn btn-primary">儲存範本</button>
+                <button type="button" class="btn hidden" id="cancelEditTemplateBtn">取消編輯</button>
+              </div>
+            </form>
+          </div>
+          <div class="card"><h2 style="margin-top:0;">運動範本列表</h2><div id="templateList"></div></div>
+        </div>
+      </section>
+
+      <section id="ttab-reports" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:14px;">
+            <h2 style="margin:0;">病人運動回報與上傳影片</h2>
+            <div class="row-flex">
+              <select id="reportFilterPatient" style="padding:7px 10px; border:2px solid var(--border-soft); border-radius:8px;"><option value="">全部病人</option></select>
+              <input id="reportFilterDate" type="date" style="padding:6px 10px; border:2px solid var(--border-soft); border-radius:8px;" />
+              <button type="button" id="clearReportFilterBtn" class="btn btn-sm">清除篩選</button>
+            </div>
+          </div>
+          <div id="therapistReportsList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Guided Exercise with Beach Pixel Portrait -->
+  <div id="exerciseModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="between">
+        <h2 id="exModalTitle" style="margin:0;">運動時間</h2>
+        <button type="button" id="closeExerciseModalBtn" class="btn btn-sm">關閉</button>
+      </div>
+      <p id="exModalDosage" class="dosage-banner" style="margin:10px 0;"></p>
+      <p id="exModalInst" style="margin:6px 0;"></p>
+      <p id="exModalNote" style="color:var(--muted); font-size:0.9rem; margin:4px 0 12px;"></p>
+
+      <div class="chibi-stage-box" style="text-align:center;">
+        <div id="exPartnerArt"></div>
+        <div id="exCheerBubble" class="speech-bubble" style="margin-top:8px;">準備好了嗎？我會陪著你一起加油！</div>
+        <div id="exTimerSection" class="hidden">
+          <div id="exTimerReadout" class="timer-readout">30 秒</div>
+          <div id="exSetIndicator" style="font-weight:800; margin-bottom:10px;">目前：第 1 / 3 組</div>
+          <div class="row-flex" style="justify-content:center;">
+            <button type="button" id="exStartTimerBtn" class="btn btn-primary btn-lg">▶ 開始計時</button>
+            <button type="button" id="exResetTimerBtn" class="btn">↺ 重置</button>
+          </div>
+        </div>
+        <div id="exRepsSection" class="hidden">
+          <div id="exRepsReadout" class="timer-readout">第 1 / 3 組</div>
+          <div id="exRepsHint" style="font-weight:700; margin-bottom:10px; color:var(--muted);"></div>
+          <button type="button" id="exCompleteSetBtn" class="btn btn-primary btn-lg">✅ 完成這一組！</button>
+        </div>
+      </div>
+
+      <div class="between" style="margin-top:14px;">
+        <span style="font-size:0.9rem; color:var(--muted);">已完成組數：<strong id="exDoneSetsPreview">0</strong></span>
+        <button type="button" id="exProceedReportBtn" class="btn btn-accent btn-lg">填寫回報與上傳影片 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Report + Video Upload -->
+  <div id="reportModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="between">
+        <h2 id="repModalTitle" style="margin:0;">回報運動成果</h2>
+        <button type="button" id="closeReportModalBtn" class="btn btn-sm">關閉</button>
+      </div>
+      <form id="reportForm" style="margin-top:12px;">
+        <input type="hidden" id="repTaskId" />
+        <div class="field">
+          <label>完成狀態</label>
+          <div class="row-flex">
+            <label class="row-flex" style="cursor:pointer;"><input type="radio" name="repStatus" value="completed" checked style="width:auto;" /> 全部完成</label>
+            <label class="row-flex" style="cursor:pointer;"><input type="radio" name="repStatus" value="partial" style="width:auto;" /> 部分完成</label>
+            <label class="row-flex" style="cursor:pointer;"><input type="radio" name="repStatus" value="missed" style="width:auto;" /> 未完成</label>
+          </div>
+        </div>
+        <div class="field"><label id="repSetsLabel" for="repActualSets">實際完成組數</label><input id="repActualSets" type="number" min="0" value="3" required /></div>
+        <div class="field"><label for="repPainLevel">疼痛程度（0～10）：<strong id="repPainDisplay">0 分</strong></label><input id="repPainLevel" type="range" min="0" max="10" value="0" /></div>
+        <div class="field">
+          <label class="row-flex" style="cursor:pointer;"><input id="repHasDifficulty" type="checkbox" style="width:auto;" /> 運動時有遇到困難或不舒服</label>
+          <input id="repDifficultyNote" type="text" placeholder="請簡述遇到的困難（選填）" class="hidden" style="margin-top:6px;" />
+        </div>
+        <div class="field"><label for="repNotes">其他備註</label><textarea id="repNotes" rows="2"></textarea></div>
+        <div class="field card-subtle">
+          <label for="repVideoInput">🎥 上傳本次運動影片給治療師查看（選填）</label>
+          <input id="repVideoInput" type="file" accept="video/*" />
+          <div id="repVideoStatus" style="font-size:0.86rem; color:var(--muted); margin-top:4px;">支援 mp4 / mov / webm（50MB 以內）</div>
+        </div>
+        <button type="submit" id="submitReportBtn" class="btn btn-primary btn-lg" style="width:100%;">送出回報領取獎勵</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Dinosaur Profile & 8-Slot Chinese Voice Player -->
+  <div id="dinoDetailModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="between">
+        <h2 id="ddTitle" style="margin:0;">恐龍檔案</h2>
+        <button type="button" id="closeDinoDetailBtn" class="btn btn-sm">關閉</button>
+      </div>
+      <div class="card-subtle" style="margin:12px 0; text-align:center;">
+        <div id="ddArt" style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;"></div>
+        <div id="ddViewSwitchRow" class="row-flex hidden" style="justify-content:center; margin-top:8px;">
+          <button type="button" class="btn btn-sm btn-info" id="ddViewFrontBtn">🐾 活動站姿</button>
+          <button type="button" class="btn btn-sm" id="ddViewSideBtn">😴 休息睡姿</button>
+          <button type="button" class="btn btn-sm" id="ddViewBothBtn">🔀 雙姿態並排</button>
+        </div>
+        <div id="ddBadges" class="row-flex" style="justify-content:center; margin-top:8px;"></div>
+      </div>
+      <div id="ddInfo" class="card-subtle" style="margin-bottom:12px;"></div>
+      <div class="card-subtle" style="margin-bottom:14px;">
+        <h3 style="margin-top:0;">🎙️ 專屬中文語音台詞庫（點擊播放）</h3>
+        <div id="ddVoiceStyleNote" style="font-size:0.86rem; color:var(--muted); margin-bottom:8px;"></div>
+        <div id="ddVoiceList" class="grid-2" style="grid-template-columns:1fr; gap:8px;"></div>
+      </div>
+      <div class="row-flex" style="justify-content:flex-end;">
+        <button type="button" id="ddSetPartnerBtn" class="btn btn-primary btn-lg">🦕 設為目前陪伴夥伴</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Egg Hatching Ceremony -->
+  <div id="hatchModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" style="text-align:center;">
+      <h2 id="hatchTitle" style="margin-top:0;">🥚 恐龍蛋正在孵化中...</h2>
+      <div id="hatchVisualArea" style="min-height:190px; display:flex; flex-direction:column; align-items:center; justify-content:center;"></div>
+      <div id="hatchInfoArea" style="margin:12px 0;"></div>
+      <button type="button" id="closeHatchModalBtn" class="btn btn-primary btn-lg hidden">🎉 太棒了！加入恐龍圖鑑</button>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Patient -->
+  <div id="newPatientModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:440px;">
+      <div class="between">
+        <h2 style="margin:0;">新增病人帳號</h2>
+        <button type="button" id="closeNewPatientModalBtn" class="btn btn-sm">關閉</button>
+      </div>
+      <form id="newPatientForm" style="margin-top:12px;">
+        <div class="field"><label for="newPatientName">病人姓名或代號</label><input id="newPatientName" type="text" required /></div>
+        <div class="field"><label for="newPatientPassword">簡易登入密碼</label><input id="newPatientPassword" type="text" value="1234" required /></div>
+        <div class="field">
+          <label for="newPatientStarterDino">初始陪伴恐龍</label>
+          <select id="newPatientStarterDino">
+            <option value="D01">#001 赤焰小霸王・阿吉（樂天型）</option>
+            <option value="D04">#004 傲嬌三角龍・紅豆（傲嬌型）</option>
+            <option value="D05">#005 撒嬌三角龍・蜜桃（撒嬌型）</option>
+            <option value="D08">#008 暖陽劍龍・小葉（溫柔型）</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">建立病人</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Shop Purchase Confirmation -->
+  <div id="shopConfirmModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:440px; text-align:center;">
+      <div class="between" style="margin-bottom:8px;">
+        <h3 id="shopConfirmTitle" style="margin:0;">確認購買商品</h3>
+        <button type="button" id="closeShopConfirmBtn" class="btn btn-sm">關閉</button>
+      </div>
+      <div id="shopConfirmArt" style="margin:8px 0;"></div>
+      <div id="shopConfirmDesc" style="font-size:0.92rem; color:var(--muted); margin-bottom:8px;"></div>
+      <div id="shopConfirmMeta" class="card-subtle" style="font-size:0.88rem; margin-bottom:12px;"></div>
+      <div id="shopConfirmQtyRow" class="row-flex" style="justify-content:center; margin-bottom:12px;">
+        <label for="shopConfirmQty">購買數量：</label>
+        <input id="shopConfirmQty" type="number" min="1" max="10" value="1" style="width:76px; text-align:center;" />
+      </div>
+      <div class="row-flex">
+        <button type="button" id="cancelShopConfirmBtn" class="btn" style="flex:1;">取消</button>
+        <button type="button" id="confirmShopBuyBtn" class="btn btn-primary" style="flex:2;">✅ 確認購買</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/voice.js?v=20"></script>
+  <script src="/pokemon-art.js?v=26"></script>
+  <script src="/app.js?v=28"></script>
+</body>
+</html>

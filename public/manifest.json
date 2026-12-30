@@ -1,0 +1,9 @@
+{
+  "name": "恐龍復健島 DINO WORLD",
+  "short_name": "恐龍復健島",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e0f2fe",
+  "theme_color": "#dc2626",
+  "lang": "zh-Hant"
+}

@@ -1,0 +1,33 @@
+DINOWORLD Three.js 3D Prototype - CC0 Model Attribution & License Record
+=========================================================================
+
+All .glb 3D models in public/assets/models/ were sourced from Quaternius's
+CC0-1.0 Public Domain packs (via https://github.com/trebeljahr/quaternius-showcase):
+
+1. Animated Dinosaur Pack (CC0-1.0 Public Domain)
+   Source: https://quaternius.com/packs/animateddinosaurs.html
+   Files in public/assets/models/dinos/:
+   - Trex.glb (Armature|TRex_Idle, Walk, Run, Jump, Attack, Death)
+   - Triceratops.glb (Armature|Triceratops_Idle, Walk, Run, Jump, Attack, Death)
+   - Stegosaurus.glb (Armature|Stegosaurus_Idle, Walk, Run, Jump, Attack, Death)
+   - Apatosaurus.glb (Armature|Apatosaurus_Idle, Walk, Run, Jump, Attack)
+   - Velociraptor.glb (Armature|Velociraptor_Idle, Walk, Run, Jump, Attack, Death)
+   - Parasaurolophus.glb (Armature|Parasaurolophus_Idle, Walk, Run, Jump, Attack, Death)
+
+2. Medieval Village Pack (CC0-1.0 Public Domain)
+   Source: https://quaternius.com/packs/medievalvillage.html
+   Files in public/assets/models/buildings/:
+   - Inn.glb
+   - House_1.glb
+   - House_2.glb
+   - Gazebo.glb
+   - MarketStand_1.glb
+
+3. Simple Nature Pack & Ultimate Crops Pack (CC0-1.0 Public Domain)
+   Source: https://quaternius.com/packs/simplenature.html
+           https://quaternius.com/packs/ultimatecrops.html
+   Files in public/assets/models/nature/:
+   - PalmTree_1.glb, Tree1.glb, Tree3.glb, Bush1.glb, Rock1.glb, Rock2.glb
+
+4. 3D Engine: Three.js v0.170.0 (MIT License)
+   Local ES module vendor bundle in public/vendor/three/
